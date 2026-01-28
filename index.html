@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ahad GitHub OTT</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0b0e11; color: white; margin: 0; padding: 15px; }
+        .app-bar { text-align: center; padding: 20px; background: #161b22; border-radius: 0 0 20px 20px; margin-bottom: 20px; }
+        .video-card { background: #1c2226; padding: 15px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #333; }
+        .play-btn { background: #00d2ff; border: none; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; color: #000; }
+        .dl-btn { background: #238636; color: white; padding: 10px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px; margin-left: 5px; }
+        #player-box { width: 100%; display: none; margin-bottom: 20px; border-radius: 15px; overflow: hidden; box-shadow: 0 0 20px #00d2ff; }
+        video { width: 100%; }
+        .notice { font-size: 12px; color: #888; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-bar">
+        <h2 style="margin:0; color:#00d2ff;">AHAD CLOUD TV</h2>
+        <p style="font-size:10px;">Powered by GitHub & Telegram</p>
+    </div>
+
+    <div id="player-box">
+        <video id="myPlayer" controls preload="auto"></video>
+        <div style="padding: 10px; display: flex; gap: 10px;">
+            <button onclick="document.getElementById('player-box').style.display='none'" style="flex:1; background:#da3633; color:white; border:none; padding:10px; border-radius:8px;">বন্ধ করুন</button>
+        </div>
+    </div>
+
+    <div id="list-container">
+        <p style="text-align:center;">ভিডিওগুলো লোড হচ্ছে...</p>
+    </div>
+
+    <script>
+        const BOT_TOKEN = "8365614296:AAFD0qmeWdzM5Mnw8yJgTiSwlc72b1RgqbA";
+
+        async function getVideos() {
+            try {
+                const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=-30`);
+                const data = await res.json();
+                const container = document.getElementById('list-container');
+
+                if (data.ok && data.result.length > 0) {
+                    container.innerHTML = "";
+                    data.result.reverse().forEach(item => {
+                        let msg = item.message || item.channel_post;
+                        if (msg && (msg.video || msg.document)) {
+                            let f = msg.video || msg.document;
+                            let name = f.file_name || "New Movie";
+                            let size = (f.file_size / (1024 * 1024)).toFixed(1);
+                            
+                            const div = document.createElement('div');
+                            div.className = 'video-card';
+                            div.innerHTML = `
+                                <div>
+                                    <div style="font-weight:bold;">${name.substring(0, 20)}</div>
+                                    <div style="font-size:10px; color:#888;">${size} MB • HD</div>
+                                </div>
+                                <div style="display:flex;">
+                                    <button class="play-btn" onclick="playVideo('${f.file_id}')">PLAY</button>
+                                    <button class="dl-btn" onclick="downloadVideo('${f.file_id}')">📥</button>
+                                </div>
+                            `;
+                            container.appendChild(div);
+                        }
+                    });
+                }
+            } catch (e) {
+                console.log("Error loading videos");
+            }
+        }
+
+        async function playVideo(fileId) {
+            const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${fileId}`);
+            const data = await res.json();
+            if (data.ok) {
+                const url = `https://api.telegram.org/file/bot${BOT_TOKEN}/${data.result.file_path}`;
+                const playerBox = document.getElementById('player-box');
+                const player = document.getElementById('myPlayer');
+                
+                playerBox.style.display = "block";
+                player.src = url;
+                player.play().catch(() => {
+                    alert("২০ এমবির বড় ফাইল সরাসরি প্লে হচ্ছে না। পাশের সবুজ বাটন দিয়ে ডাউনলোড করে গ্যালারি থেকে এইচডি কোয়ালিটিতে দেখুন।");
+                });
+                window.scrollTo({top: 0, behavior: 'smooth'});
+            }
+        }
+
+        async function downloadVideo(fileId) {
+            const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getFile?file_id=${fileId}`);
+            const data = await res.json();
+            if (data.ok) {
+                const dlUrl = `https://api.telegram.org/file/bot${BOT_TOKEN}/${data.result.file_path}`;
+                window.open(dlUrl, '_blank');
+            }
+        }
+
+        window.onload = getVideos;
+    </script>
+</body>
+</html>
